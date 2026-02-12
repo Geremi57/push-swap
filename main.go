@@ -1,31 +1,59 @@
 package main
 
 import (
-    "bufio"
+    // "bufio"
     "fmt"
     "os"
     "strings"
+    "strconv"
 
-    "push_swap/instructions"
+    "push_swap/algorithm"
+    // "push_swap/instructions"
     "push_swap/stack"
 )
 
-func main() {
-    a := &stack.Stack{Values: []int{3, 2, 1}}
-    b := &stack.Stack{}
+func parseInput(input string) ([]int, error) {
+	fields := strings.Fields(input)
 
-    scanner := bufio.NewScanner(os.Stdin)
-    fmt.Println("Enter commands:")
-    for scanner.Scan() {
-        cmd := strings.TrimSpace(scanner.Text())
-        switch cmd {
-        case "pa":
-            instructions.PA(a, b)
-        case "pb":
-            instructions.PB(a, b)
-        default:
-            fmt.Println("Unknown command:", cmd)
-        }
-        fmt.Println("A:", a.Values, "B:", b.Values)
-    }
+	values := []int{}
+	seen := make(map[int]bool)
+
+	for _, f := range fields {
+		num, err := strconv.Atoi(f)
+		if err != nil {
+			return nil, err
+		}
+
+		if seen[num] {
+			return nil, fmt.Errorf("duplicate")
+		}
+
+		seen[num] = true
+		values = append(values, num)
+	}
+
+	return values, nil
+}
+
+
+func main() {
+if len(os.Args) < 2 {
+		return
+	}
+
+	// Parse input
+    input := strings.Join(os.Args[1:], " ")
+	values, err := parseInput(input)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "Error")
+		return
+	}
+
+	a := stack.NewStack(values)
+	b := stack.NewStack([]int{})
+
+	algorithm.Sort(a, b)
+    fmt.Println(a.Len())
+    fmt.Println(*a)
+    fmt.Println(*b)
 }

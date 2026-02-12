@@ -4,6 +4,13 @@ type Stack struct {
     Values []int
 }
 
+
+func NewStack(values []int) *Stack {
+	return &Stack{
+		Values: values,
+	}
+}
+
 func (s *Stack) Push(val int) {
     s.Values = append([]int{val}, s.Values...)
 }
