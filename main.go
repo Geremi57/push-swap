@@ -52,6 +52,9 @@ if len(os.Args) < 2 {
 	a := stack.NewStack(values)
 	b := stack.NewStack([]int{})
 
+	if a.IsSorted(){
+		return
+	}
 	algorithm.Sort(a, b)
     fmt.Println(a.Len())
     fmt.Println(*a)
