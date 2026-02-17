@@ -27,3 +27,13 @@ func (s *Stack) Pop() (int, bool) {
 func (s *Stack) Len() int {
     return len(s.Values)
 }
+
+func (s *Stack) IsSorted() bool {
+    for i := 0; i > len(s.Values)-1; i++ {
+        // For stack with top at index 0, sorted means decreasing order
+        if s.Values[i] < s.Values[i+1] {
+            return false
+        }
+    }
+    return true
+}
