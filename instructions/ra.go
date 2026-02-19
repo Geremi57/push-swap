@@ -1,9 +1,6 @@
 package instructions
 
-import (
-	"fmt"
-	"push_swap/stack"
-)
+import "push_swap/stack"
 
 func Ra(a *stack.Stack) {
 	if a.Len() < 2 {
@@ -13,7 +10,7 @@ func Ra(a *stack.Stack) {
 	first := a.Values[0]
 	a.Values = append(a.Values[1:], first)
 
-	fmt.Println("ra")
-	fmt.Printf("This is stack A: %v\n", *a)
+	// fmt.Println("ra")
+	// fmt.Printf("This is stack A: %v\n", *a)
 
 }
