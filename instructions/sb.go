@@ -9,7 +9,7 @@ func Sb(b *stack.Stack) {
 
 	b.Values[0], b.Values[1] = b.Values[1], b.Values[0]
 
-	println("sb")
+	// println("sb")
 	// fmt.Printf("%v this is stack b", *b)
 
 }
