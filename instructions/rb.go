@@ -10,6 +10,6 @@ func Rb(b *stack.Stack) {
 	first := b.Values[0]
 	b.Values = append(b.Values[1:], first)
 
-	println("rb")
+	// println("rb")
 	// fmt.Printf("This is stack B: %v\n", *b)
 }
