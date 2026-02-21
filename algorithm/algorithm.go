@@ -33,8 +33,8 @@ func SortWithInstructions(a, b *stack.Stack, ins *InstructionSet) {
         return
     }
     
-    // Use circular sort for small sets (≤5)
-    if a.Len() <= 5 {
+    // Use circular sort for small sets (≤6)
+    if a.Len() <= 6 {
         circularSort(a, b, ins)
         return
     }
@@ -43,70 +43,194 @@ func SortWithInstructions(a, b *stack.Stack, ins *InstructionSet) {
     sortLarge(a, b, ins)
 }
 
-// ==================== CIRCULAR SORT FOR SMALL SETS (≤5) ====================
-
-// ==================== CIRCULAR SORT FOR SMALL SETS (≤5) ====================
+// ==================== CIRCULAR SORT FOR SMALL SETS (≤6) ====================
 
 func circularSort(a, b *stack.Stack, ins *InstructionSet) {
-    // Handle different sizes optimally
-    if a.Len() == 2 {
+    switch a.Len() {
+    case 2:
         if a.Values[0] > a.Values[1] {
             ins.Sa(a)
         }
-        return
-    }
-    
-    if a.Len() == 3 {
+    case 3:
         sortThree(a, ins)
-        return
+    case 4:
+        sortFour(a, ins)
+    case 5:
+        sortFive(a, b, ins)
+    case 6:
+        sortSix(a, b, ins)
+    }
+}
+func sortFour(a *stack.Stack, ins *InstructionSet) {
+    // Find the smallest element
+    minIdx := findMinIndex(a)
+    
+    // Bring smallest to top
+    switch minIdx {
+    case 1:
+        ins.Ra(a)
+    case 2:
+        ins.Ra(a)
+        ins.Ra(a)
+    case 3:
+        ins.Rra(a)
     }
     
-    // For 4-5 numbers, use the optimized approach
+    // Now we have [smallest, x, y, z]
+    // Sort the remaining 3 using sortThree logic
+    
+    // Check if the remaining 3 are sorted
+    if a.Values[1] > a.Values[2] || a.Values[2] > a.Values[3] {
+        // Apply sortThree patterns to the remaining 3
+        // We need to map sortThree operations to the full stack
+        
+        // Create a temporary slice of the remaining 3
+        remaining := []int{a.Values[1], a.Values[2], a.Values[3]}
+        
+        // Apply the correct pattern based on the order
+        if remaining[0] > remaining[1] && remaining[0] < remaining[2] {
+            // Pattern: [2,1,3]
+            ins.Sa(a)
+        } else if remaining[0] > remaining[1] && remaining[1] > remaining[2] {
+            // Pattern: [3,2,1]
+            ins.Sa(a)
+            ins.Rra(a)
+        } else if remaining[0] > remaining[2] && remaining[1] < remaining[2] {
+            // Pattern: [3,1,2]
+            ins.Ra(a)
+        } else if remaining[0] < remaining[2] && remaining[1] > remaining[2] {
+            // Pattern: [1,3,2]
+            ins.Sa(a)
+            ins.Ra(a)
+        } else if remaining[0] < remaining[1] && remaining[0] > remaining[2] {
+            // Pattern: [2,3,1]
+            ins.Rra(a)
+        }
+    }
+}
+
+func sortFive(a, b *stack.Stack, ins *InstructionSet) {
+    // Push 2 to B
+    ins.Pb(a, b)
+    ins.Pb(a, b)
+    
+    // Sort remaining 3
+    sortThree(a, ins)
+    
+    // Insert back from B
+    insertBackFromB(a, b, ins)
+}
+
+func sortSix(a, b *stack.Stack, ins *InstructionSet) {
+    // Save the original state for debugging
+    
     // Push all but 3 to B
     for a.Len() > 3 {
         ins.Pb(a, b)
     }
     
-    // Sort the 3 remaining in A
+    // Sort the remaining 3
     sortThree(a, ins)
     
-    // Insert back from B
+    // Insert back from B - but do it intelligently
+    // First, collect all B values
+    bValues := make([]int, b.Len())
+    for i := 0; i < len(bValues); i++ {
+        bValues[i] = b.Values[i]
+    }
+    
+    // Insert in descending order (largest first)
+    // Find the largest in B
+    for len(bValues) > 0 {
+        // Find largest value in remaining B values
+        largestIdx := 0
+        largestVal := bValues[0]
+        for i, val := range bValues {
+            if val > largestVal {
+                largestVal = val
+                largestIdx = i
+            }
+        }
+        
+        // Rotate B to bring largest to top
+        rotateBToTop(b, largestIdx, ins)
+        
+        // Insert it
+        x := b.Values[0]
+        index := findInsertIndexForCircular(a, x)
+        rotateAToTop(a, index, ins)
+        ins.Pa(a, b)
+        
+        // Remove from our slice
+        bValues = append(bValues[:largestIdx], bValues[largestIdx+1:]...)
+    }
+}
+
+
+func insertBackFromB(a, b *stack.Stack, ins *InstructionSet) {
+    // First, optimize B order if needed
+    if b.Len() == 3 {
+        // We want to insert largest first, then middle, then smallest
+        // Find the largest in B and bring it to top
+        largestIdx := findLargestIndex(b)
+        rotateBToTop(b, largestIdx, ins)
+    }
+    
     for b.Len() > 0 {
-        // Find where to insert the top of B
-        targetIdx := findInsertIndexCircular(a, b.Values[0])
-        
-        // Rotate A to that position
-        rotateAToTop(a, targetIdx, ins)
-        
-        // Push from B to A
+        x := b.Values[0]
+        index := findInsertIndexForCircular(a, x)
+        rotateAToTop(a, index, ins)
         ins.Pa(a, b)
     }
     
-    // Final rotation to put smallest on top
-    finalRotate(a, ins)
+    // Final rotation if needed
+    if !isSorted(a) {
+        minIdx := findMinIndex(a)
+        if minIdx != 0 {
+            rotateAToTop(a, minIdx, ins)
+        }
+    }
 }
 
-// findInsertIndexCircular finds where x should be inserted in a circularly sorted stack
-func findInsertIndexCircular(a *stack.Stack, x int) int {
+func findLargestIndex(b *stack.Stack) int {
+    if b.Len() == 0 {
+        return 0
+    }
+    maxVal := b.Values[0]
+    maxIdx := 0
+    for i, v := range b.Values {
+        if v > maxVal {
+            maxVal = v
+            maxIdx = i
+        }
+    }
+    return maxIdx
+}
+func findInsertIndexForCircular(a *stack.Stack, x int) int {
     if a.Len() == 0 {
         return 0
     }
     
-    // Find the position where x fits between two consecutive elements
-    for i := 0; i < a.Len()-1; i++ {
-        if a.Values[i] < x && x < a.Values[i+1] {
-            return i + 1
+    bestIndex := -1
+    bestValue := math.MaxInt32
+    
+    // Find the smallest value greater than x
+    for i, value := range a.Values {
+        if value > x && value < bestValue {
+            bestValue = value
+            bestIndex = i
         }
     }
     
-    // If x is smaller than all or larger than all
-    if x < a.Values[0] {
-        return 0
+    if bestIndex == -1 {
+        // x is biggest or smallest - put at position of smallest element
+        return findMinIndex(a)
     }
-    return a.Len()
+    
+    return bestIndex
 }
 
-// ==================== LARGE SET SORT (ORIGINAL OPTIMIZED) ====================
+// ==================== LARGE SET SORT ====================
 
 func sortLarge(a, b *stack.Stack, ins *InstructionSet) {
     pushToB(a, b, ins)
@@ -117,7 +241,7 @@ func sortLarge(a, b *stack.Stack, ins *InstructionSet) {
 func pushToB(a, b *stack.Stack, ins *InstructionSet) {
     median := calculateMedian(a)
     rotated := 0
-    maxIterations := a.Len() * 10 // Safety net
+    maxIterations := a.Len() * 10
     iterations := 0
     
     for a.Len() > 3 && iterations < maxIterations {
@@ -130,23 +254,19 @@ func pushToB(a, b *stack.Stack, ins *InstructionSet) {
             ins.Ra(a)
             rotated++
             
-            // If we've rotated through all elements without pushing, recalculate median
             if rotated >= a.Len() {
                 median = calculateMedian(a)
                 rotated = 0
             }
         }
         
-        // Recalculate median occasionally
         if a.Len()%10 == 0 && a.Len() > 0 {
             median = calculateMedian(a)
             rotated = 0
         }
     }
     
-    // Fallback if something went wrong
     if iterations >= maxIterations {
-        // Just push everything to B
         for a.Len() > 3 {
             ins.Pb(a, b)
         }
@@ -159,10 +279,8 @@ func insertBack(a, b *stack.Stack, ins *InstructionSet) {
     for b.Len() > 0 {
         bestIdx := findBestElement(a, b)
         rotateBToTop(b, bestIdx, ins)
-        
         targetIdx := findInsertIndex(a, b.Values[0])
         rotateAToTop(a, targetIdx, ins)
-        
         ins.Pa(a, b)
     }
 }
@@ -257,18 +375,22 @@ func findInsertIndex(a *stack.Stack, x int) int {
     if a.Len() == 0 {
         return 0
     }
-    if x < a.Values[0] {
-        return 0
-    }
-    if x > a.Values[a.Len()-1] {
-        return a.Len()
-    }
-    for i := 0; i < a.Len()-1; i++ {
-        if a.Values[i] < x && x < a.Values[i+1] {
-            return i + 1
+    
+    bestIndex := -1
+    bestValue := math.MaxInt32
+    
+    for i, value := range a.Values {
+        if value > x && value < bestValue {
+            bestValue = value
+            bestIndex = i
         }
     }
-    return 0
+    
+    if bestIndex == -1 {
+        return findMinIndex(a)
+    }
+    
+    return bestIndex
 }
 
 func calculateCost(a, b *stack.Stack, bIdx int) int {
