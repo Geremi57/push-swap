@@ -136,6 +136,9 @@ func main() {
     for _, instr := range instructionsList {
         fmt.Println(instr)
     }
+    // fmt.Println(*b)
+
+    
 }
 
 // Helper to check if slice is sorted
